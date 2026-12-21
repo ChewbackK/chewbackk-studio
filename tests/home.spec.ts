@@ -75,3 +75,29 @@ test("navigation : le lien actif suit la page", async ({ page, isMobile }) => {
   await expect(page).toHaveURL(/\/services/);
   await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute("href", "/services");
 });
+
+// ClientRouter remplace les attributs de <html> à chaque navigation interne :
+// la classe `js` y passait aussi, et avec elle les états masqués de départ. Le
+// titre s'affichait avant son entrée et les blocs .reveal n'apparaissaient plus
+// au scroll, sans que les tests en chargement direct ne voient rien.
+test("navigation : les animations d'entrée se jouent aussi en arrivant par un lien", async ({ page }) => {
+  await page.goto("/services/");
+  // Relevé juste après l'échange des pages, avant l'affichage de la nouvelle.
+  // Un rechargement complet ferait échouer l'attente : c'est bien la navigation
+  // interne qui est testée.
+  const titleAtSwap = page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        document.addEventListener(
+          "astro:after-swap",
+          () => resolve(getComputedStyle(document.querySelector("[data-hero-title]")!).visibility),
+          { once: true },
+        );
+      }),
+  );
+  await page.getByRole("link", { name: "Chewbackk Studio - accueil" }).click();
+  expect(await titleAtSwap).toBe("hidden");
+  await expect(page.locator("[data-hero]")).toHaveClass(/is-done/, { timeout: 6000 });
+  await expect(page.locator("[data-hero-title]")).toBeVisible();
+  await expectRevealOnEnter(page);
+});

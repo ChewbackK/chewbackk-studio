@@ -33,9 +33,16 @@ const { title, description, ogImage, noindex } = Astro.props;
     <ClientRouter />
     <!-- Flag synchrone (avant peinture) : permet de cacher en CSS l'état
          initial des éléments animés UNIQUEMENT si JS est actif → pas de flash
-         de contenu, et contenu visible si JS est absent. -->
+         de contenu, et contenu visible si JS est absent.
+         À reposer à chaque navigation interne : ClientRouter remplace les
+         attributs de <html> par ceux de la nouvelle page (donc sans la classe)
+         et ne rejoue pas ce script. `astro:after-swap` part juste après cet
+         échange, avant l'affichage de la nouvelle page. -->
     <script is:inline>
       document.documentElement.classList.add("js");
+      document.addEventListener("astro:after-swap", () => {
+        document.documentElement.classList.add("js");
+      });
     </script>
     <!-- Cloudflare Web Analytics -->
     <script
