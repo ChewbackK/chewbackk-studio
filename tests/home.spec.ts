@@ -1,7 +1,18 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // Reprend les critères de l'ancien scripts/audit-mobile.mjs : le hero
 // Blueprint et le menu se comportent différemment au tactile et à la souris.
+
+/** Bloc .reveal sous le hero : encore masqué juste sous l'écran, révélé en y entrant. */
+async function expectRevealOnEnter(page: Page): Promise<void> {
+  const statement = page.locator(".manifesto__statement");
+  await statement.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight - 40));
+  await page.waitForTimeout(400);
+  await expect(statement).toHaveCSS("opacity", "0");
+  await statement.scrollIntoViewIfNeeded();
+  await expect(statement).toHaveCSS("opacity", "1");
+}
 
 test("hero : titre composé, plan adapté au pointeur, rien de tronqué", async ({ page, isMobile }) => {
   await page.goto("/");
@@ -29,6 +40,14 @@ test("hero : titre composé, plan adapté au pointeur, rien de tronqué", async 
     .locator(".hero__block dt")
     .evaluateAll((dts) => dts.filter((dt) => dt.scrollWidth > Math.ceil(dt.getBoundingClientRect().width)).length);
   expect(truncated).toBe(0);
+});
+
+// L'épinglage du hero allonge la page de 75 % d'un écran : s'il n'est pas compté,
+// les blocs s'animent sous le bord de l'écran et sont finis avant d'être vus.
+test("apparitions au scroll : jouées à l'écran, pas avant", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-hero]")).toHaveClass(/is-done/, { timeout: 6000 });
+  await expectRevealOnEnter(page);
 });
 
 test("menu mobile : ouverture, page figée, fermeture à Échap", async ({ page, isMobile }) => {

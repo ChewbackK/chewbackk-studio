@@ -375,6 +375,10 @@ function init(): void {
     deconstructST = ScrollTrigger.create({
       trigger: hero,
       pin: pinned,
+      // Créé une frame après les déclencheurs des .reveal, il serait recalculé
+      // après eux : leurs positions ignoreraient la distance épinglée, et les
+      // blocs s'animeraient sous le bord de l'écran, finis avant d'être vus.
+      refreshPriority: 1,
       start: 0,
       end: () => Math.round(window.innerHeight * distance),
       scrub: 0.3,
